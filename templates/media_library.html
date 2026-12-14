@@ -52,7 +52,7 @@
             <button class="site-install-button" type="button" aria-label="Install Breman Islamic Academy" title="Install app" hidden>
                 <i data-lucide="download" aria-hidden="true">↓</i><span>Install App</span>
             </button>
-            <p class="home-nav-version">Version 1.0.0</p>
+            <p class="home-nav-version">Version 1.0.1</p>
         </nav>
         <button class="home-nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
     </header>
@@ -86,16 +86,18 @@
             <div class="media-reciter-layout">
                 <div class="media-reciter-grid" id="mediaReciterGrid">
                     {% for person in reciters %}
-                    <article class="media-reciter-card" data-name="{{ person.name|lower }}" data-category="{{ person.category|lower }}" data-search="{{ person.search_text|lower }}">
-                        <a class="media-reciter-image" href="{{ url_for('pages.media_reciter_detail', reciter_name=person.name) }}" aria-label="Browse tracks by {{ person.name }}">
-                            <img src="{{ person.image_url }}" alt="{{ person.name }}" loading="lazy">
+                    <article class="media-reciter-card" data-name="{{ person.display_name|lower }}" data-category="{{ person.categories|join(',')|lower }}" data-search="{{ person.search_text|lower }}">
+                        <a class="media-reciter-image" href="{{ url_for('pages.media_reciter_detail', reciter_slug=person.slug) }}" aria-label="Browse tracks by {{ person.display_name }}">
+                            <img src="{{ person.image_url }}" alt="{{ person.display_name }}" loading="lazy">
                             <span class="media-card-arrow" aria-hidden="true">›</span>
                         </a>
                         <div class="media-reciter-content">
-                            <h2><a href="{{ url_for('pages.media_reciter_detail', reciter_name=person.name) }}">{{ person.name }}</a></h2>
-                            <span class="media-category-tag">{{ person.category }}</span>
+                            <h2><a href="{{ url_for('pages.media_reciter_detail', reciter_slug=person.slug) }}">{{ person.display_name }}</a></h2>
+                            {% for category in person.categories %}
+                            <span class="media-category-tag">{{ category }}</span>
+                            {% endfor %}
                             <p>{{ person.tracks }} track{% if person.tracks != 1 %}s{% endif %}</p>
-                            <a class="media-view-tracks" href="{{ url_for('pages.media_reciter_detail', reciter_name=person.name) }}">View tracks <i data-lucide="arrow-right" aria-hidden="true">→</i></a>
+                            <a class="media-view-tracks" href="{{ url_for('pages.media_reciter_detail', reciter_slug=person.slug) }}">View tracks <i data-lucide="arrow-right" aria-hidden="true">→</i></a>
                         </div>
                     </article>
                     {% else %}
@@ -133,7 +135,7 @@
         </div>
         <div class="catalog-footer-copyright">
             <span>© <span id="year"></span> Breman Islamic Academy. All rights reserved.</span>
-            <span>Version 1.0.0</span>
+            <span>Version 1.0.1</span>
         </div>
     </footer>
 </body>

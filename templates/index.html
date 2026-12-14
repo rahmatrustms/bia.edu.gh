@@ -64,7 +64,7 @@
             <button class="site-install-button" type="button" aria-label="Install Breman Islamic Academy" title="Install app" hidden>
                 <i data-lucide="download" aria-hidden="true">↓</i><span>Install App</span>
             </button>
-            <p class="home-nav-version">Version 1.0.0</p>
+            <p class="home-nav-version">Version 1.0.1</p>
         </nav>
         <button class="home-nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
         <section class="home-search-panel" id="home-search-panel" aria-label="Search this page" hidden>
@@ -171,11 +171,11 @@
                              alt="" loading="lazy">
                         <div class="home-audio-info">
                             <h3>{{ track.title }}</h3>
-                            <p>{{ track.reciter }}</p>
+                            <p>{{ track.reciter|replace("-", " ") }}</p>
                             <span class="home-audio-duration" data-duration-label>{% if track.duration_seconds > 0 %}{{ track.duration_seconds // 60 }}:{{ '%02d'|format(track.duration_seconds % 60) }}{% else %}Detecting duration…{% endif %}</span>
                         </div>
                         <div class="home-audio-actions">
-                            <button class="home-track-play" type="button" data-track-play aria-label="Play {{ track.title }} by {{ track.reciter }}" title="Play">
+                            <button class="home-track-play" type="button" data-track-play aria-label="Play {{ track.title }} by {{ track.reciter|replace("-", " ") }}" title="Play">
                                 <i data-lucide="play" aria-hidden="true">▶</i>
                             </button>
                             <a class="home-track-download" href="{{ url_for('download_audio', track_id=track.id) }}" download aria-label="Download {{ track.title }}" title="Download">
@@ -254,7 +254,7 @@
         <div class="home-footer-bottom home-shell">
             <span>© <span id="year"></span> Breman Islamic Academy. All rights reserved.</span>
             <span>Sovereignty Belongs to Allah</span>
-            <span>Version 1.0.0</span>
+            <span>Version 1.0.1</span>
         </div>
     </footer>
 </body>

@@ -51,7 +51,7 @@
             <button class="site-install-button" type="button" aria-label="Install Breman Islamic Academy" title="Install app" hidden>
                 <i data-lucide="download" aria-hidden="true">↓</i><span>Install App</span>
             </button>
-            <p class="home-nav-version">Version 1.0.0</p>
+            <p class="home-nav-version">Version 1.0.1</p>
 		</nav>
         <button class="home-nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
 	</header>
@@ -76,6 +76,7 @@
 					<button class="filter-chip" data-filter="infrastructure">Infrastructure</button>
                     <button class="filter-chip" data-filter="school identity">School Identity</button>
 					<button class="filter-chip" data-filter="reciters">Reciters</button>
+					<button class="filter-chip" data-filter="developer">Developer</button>
 				</div>
 			</div>
 			<div class="gallery-grid" id="galleryGrid">
@@ -136,6 +137,14 @@
                         <small>B.I.A. school logo</small>
                     </div>
                 </article>
+                <article class="gallery-card" data-category="developer" data-title="Developer">
+                    <img src="https://res.cloudinary.com/rahmatrust-m-s/image/upload/developer-WA0056_psdi9f.jpg" alt="B.I.A. website developer" loading="lazy">
+                    <div>
+                        <h2>Developer</h2>
+                        <span>Developer</span>
+                        <small>Behind the Breman Islamic Academy website</small>
+                    </div>
+                </article>
                 {% for reciter in reciters %}
                 <article class="gallery-card gallery-reciter-card" data-category="reciters" data-title="{{ reciter.display_name }}">
                     <img src="{{ reciter.image_url }}" alt="{{ reciter.display_name }}" loading="lazy">
@@ -183,7 +192,7 @@
         </div>
         <div class="catalog-footer-copyright">
             <span>© <span id="year"></span> Breman Islamic Academy. All rights reserved.</span>
-            <span>Version 1.0.0</span>
+            <span>Version 1.0.1</span>
         </div>
     </footer>
 </body>

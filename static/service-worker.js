@@ -1,4 +1,4 @@
-const CACHE_NAME = "bia-shell-v3";
+const CACHE_NAME = "bia-shell-v4";
 const APP_SHELL = [
   "/",
   "/static/css/style.css",

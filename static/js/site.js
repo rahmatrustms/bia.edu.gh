@@ -12,6 +12,24 @@ window.setLucideIcon = (element, name, fallback) => {
   element.innerHTML = `<i data-lucide="${name}" aria-hidden="true">${fallback}</i>`;
   window.renderLucideIcons();
 };
+window.biaMediaArtworkUrl = image => {
+  if (!image) return "";
+  const artworkUrl = new URL(image, window.location.href);
+  const uploadPath = "/image/upload/";
+  const uploadIndex = artworkUrl.pathname.indexOf(uploadPath);
+  if (
+    artworkUrl.hostname === "res.cloudinary.com" &&
+    uploadIndex !== -1 &&
+    !artworkUrl.pathname.includes("g_face")
+  ) {
+    const transformationsStart = uploadIndex + uploadPath.length;
+    artworkUrl.pathname =
+      artworkUrl.pathname.slice(0, transformationsStart) +
+      "c_fill,g_face,w_512,h_512/" +
+      artworkUrl.pathname.slice(transformationsStart);
+  }
+  return artworkUrl.href;
+};
 
 const themeButtons = [...document.querySelectorAll(".site-theme-toggle")];
 const applyTheme = theme => {

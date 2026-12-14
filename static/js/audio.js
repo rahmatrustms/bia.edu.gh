@@ -173,7 +173,7 @@ async function playTrack(index) {
   const track = tracks[index]; if (!track) return;
   shouldResumePlayback = true;
   current = index; $("#playerTitle").textContent = track.title; $("#playerReciter").textContent = track.reciter;
-  const art = $("#playerArt"); art.style.backgroundImage = `linear-gradient(#063b2c22,#063b2c44),url("${track.image_url}")`; art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center"; art.innerHTML = '<i data-lucide="headphones" aria-hidden="true">♫</i>'; window.renderLucideIcons();
+  const art = $("#playerArt"); art.style.backgroundImage = `linear-gradient(#063b2c22,#063b2c44),url("${track.image_url}")`; art.style.backgroundSize = "cover"; art.style.backgroundPosition = "center top"; art.innerHTML = '<i data-lucide="headphones" aria-hidden="true">♫</i>'; window.renderLucideIcons();
   renderPlaylist(); audio.src = track.audio_url; audio.load(); $("#playerStatus").textContent = "Loading audio…";
   try {
     await audio.play(); $("#playerStatus").textContent = "Playing";
@@ -182,7 +182,7 @@ async function playTrack(index) {
         title: track.title,
         artist: track.reciter,
         album: "Breman Islamic Academy",
-        artwork: track.image_url ? [{ src: new URL(track.image_url, location.href).href }] : [],
+        artwork: track.image_url ? [{ src: window.biaMediaArtworkUrl(track.image_url) }] : [],
       });
       navigator.mediaSession.setActionHandler("play", () => {
         shouldResumePlayback = true;

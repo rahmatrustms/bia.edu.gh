@@ -1,3 +1,63 @@
+const playbackStorageKey = "bia-current-playback";
+
+window.biaPlaybackState = Object.freeze({
+  load() {
+    let serialized;
+    try {
+      serialized = localStorage.getItem(playbackStorageKey);
+    } catch (error) {
+      console.error("Could not read saved playback state.", error);
+      return null;
+    }
+    if (!serialized) return null;
+
+    try {
+      const state = JSON.parse(serialized);
+      if (
+        state &&
+        typeof state.trackId === "string" &&
+        Number.isFinite(state.currentTime) &&
+        state.currentTime >= 0 &&
+        typeof state.isPlaying === "boolean"
+      ) {
+        return state;
+      }
+      console.warn("Ignoring invalid saved playback state.");
+    } catch (error) {
+      console.error("Could not parse saved playback state.", error);
+    }
+    return null;
+  },
+  save(trackId, currentTime, isPlaying) {
+    if (
+      trackId === undefined ||
+      trackId === null ||
+      !Number.isFinite(currentTime) ||
+      currentTime < 0 ||
+      typeof isPlaying !== "boolean"
+    ) {
+      console.error("Could not save invalid playback state.");
+      return;
+    }
+    try {
+      localStorage.setItem(playbackStorageKey, JSON.stringify({
+        trackId: String(trackId),
+        currentTime,
+        isPlaying,
+      }));
+    } catch (error) {
+      console.error("Could not save playback state.", error);
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(playbackStorageKey);
+    } catch (error) {
+      console.error("Could not clear playback state.", error);
+    }
+  },
+});
+
 const trackElements = [...document.querySelectorAll("[data-track-id][data-audio-url]")];
 const formatTrackDuration = seconds =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -67,6 +127,11 @@ if (homeTrackCards.length) {
   const player = new Audio();
   const mediaSession = "mediaSession" in navigator ? navigator.mediaSession : null;
   let activeCard = null;
+  let leavingPage = false;
+  let pendingRestore = false;
+  let shouldResumePlayback = false;
+  let suppressPauseSave = false;
+  let lastSavedSecond = -1;
   const setMediaActionHandler = (action, handler) => {
     if (!mediaSession) return;
     try {
@@ -89,23 +154,37 @@ if (homeTrackCards.length) {
       title: card.querySelector("h3").textContent.trim(),
       artist: card.querySelector(".home-audio-info p").textContent.trim(),
       album: "Breman Islamic Academy",
-      artwork: image ? [{ src: new URL(image, location.href).href }] : [],
+      artwork: image ? [{ src: window.biaMediaArtworkUrl(image) }] : [],
     });
   };
-  const playCard = async card => {
+  const savePlayback = isPlaying => {
+    if (!activeCard) return;
+    window.biaPlaybackState.save(
+      activeCard.dataset.trackId,
+      Number.isFinite(player.currentTime) ? player.currentTime : 0,
+      isPlaying
+    );
+  };
+  const playCard = async (card, restoring = false) => {
+    pendingRestore = false;
+    shouldResumePlayback = true;
     if (activeCard && activeCard !== card) setPlayState(activeCard, false);
     activeCard = card;
     updateMediaSession(card);
     if (player.src !== new URL(card.dataset.audioUrl, location.href).href) {
+      suppressPauseSave = !player.paused;
       player.src = card.dataset.audioUrl;
       player.load();
     }
+    savePlayback(true);
     try {
       await player.play();
       card.querySelector("[data-playback-status]").textContent = "";
     } catch (error) {
       setPlayState(card, false);
-      card.querySelector("[data-playback-status]").textContent = "Playback unavailable";
+      card.querySelector("[data-playback-status]").textContent = restoring
+        ? "Autoplay was blocked. Press play to resume."
+        : "Playback unavailable";
       console.error(`Could not play track ${card.dataset.trackId}.`, error);
     }
   };
@@ -119,14 +198,35 @@ if (homeTrackCards.length) {
     });
   });
   player.addEventListener("play", () => {
+    shouldResumePlayback = true;
+    savePlayback(true);
     if (mediaSession) mediaSession.playbackState = "playing";
     if (activeCard) setPlayState(activeCard, true);
   });
   player.addEventListener("pause", () => {
+    if (suppressPauseSave) {
+      suppressPauseSave = false;
+      return;
+    }
+    if (!leavingPage) {
+      shouldResumePlayback = false;
+      savePlayback(false);
+    }
     if (mediaSession) mediaSession.playbackState = "paused";
     if (activeCard) setPlayState(activeCard, false);
   });
-  player.addEventListener("ended", () => { if (activeCard) setPlayState(activeCard, false); });
+  player.addEventListener("timeupdate", () => {
+    if (pendingRestore) return;
+    const second = Math.floor(player.currentTime);
+    if (second === lastSavedSecond) return;
+    lastSavedSecond = second;
+    savePlayback(shouldResumePlayback);
+  });
+  player.addEventListener("ended", () => {
+    shouldResumePlayback = false;
+    window.biaPlaybackState.clear();
+    if (activeCard) setPlayState(activeCard, false);
+  });
   player.addEventListener("error", () => {
     if (activeCard) {
       if (mediaSession) mediaSession.playbackState = "paused";
@@ -144,6 +244,45 @@ if (homeTrackCards.length) {
     const index = homeTrackCards.indexOf(activeCard);
     if (index >= 0) return playCard(homeTrackCards[(index + 1) % homeTrackCards.length]);
   });
+
+  const restorePlayback = () => {
+    leavingPage = true;
+    if (activeCard && !player.ended && !pendingRestore) {
+      savePlayback(shouldResumePlayback);
+    }
+  };
+  window.addEventListener("beforeunload", restorePlayback);
+  window.addEventListener("pagehide", restorePlayback);
+  window.addEventListener("pageshow", () => { leavingPage = false; });
+
+  const savedPlayback = window.biaPlaybackState.load();
+  const savedCard = savedPlayback && homeTrackCards.find(
+    card => card.dataset.trackId === savedPlayback.trackId
+  );
+  if (savedCard) {
+    activeCard = savedCard;
+    shouldResumePlayback = savedPlayback.isPlaying;
+    pendingRestore = true;
+    updateMediaSession(savedCard);
+    player.addEventListener("loadedmetadata", () => {
+      if (activeCard !== savedCard) return;
+      const position = Number.isFinite(player.duration)
+        ? Math.min(savedPlayback.currentTime, Math.max(0, player.duration - 0.1))
+        : savedPlayback.currentTime;
+      player.currentTime = position;
+      pendingRestore = false;
+      if (savedPlayback.isPlaying) {
+        void playCard(savedCard, true);
+      } else {
+        const minutes = Math.floor(position / 60);
+        const seconds = String(Math.floor(position % 60)).padStart(2, "0");
+        savedCard.querySelector("[data-playback-status]").textContent =
+          `Paused at ${minutes}:${seconds}. Press play to resume.`;
+      }
+    }, { once: true });
+    player.src = savedCard.dataset.audioUrl;
+    player.load();
+  }
 }
 
 if (trackElements.length) detectMissingTrackDurations();

@@ -13,6 +13,11 @@ const waveHead = document.getElementById("mediaWaveHead");
 let currentIndex = 0;
 let shuffleEnabled = false;
 let repeatEnabled = false;
+let suppressPauseSave = false;
+let pendingRestorePosition = false;
+let leavingPage = false;
+let shouldResumePlayback = false;
+let lastSavedSecond = -1;
 let waveLength = 0;
 let waveAnimationFrame = 0;
 const straightWavePath = "M4 22 L596 22";
@@ -95,6 +100,16 @@ function setStatus(message) {
   }
 }
 
+function saveCurrentPlayback(isPlaying) {
+  const row = rows[currentIndex];
+  if (!row) return;
+  window.biaPlaybackState.save(
+    row.dataset.trackId,
+    Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+    isPlaying
+  );
+}
+
 function updateMediaSession(row) {
   if (!mediaSession || !("MediaMetadata" in window)) return;
   const image = row.dataset.image;
@@ -102,7 +117,7 @@ function updateMediaSession(row) {
     title: row.dataset.title,
     artist: row.querySelector(".media-track-title small")?.textContent.trim() || "",
     album: "Breman Islamic Academy",
-    artwork: image ? [{ src: new URL(image, location.href).href }] : [],
+    artwork: image ? [{ src: window.biaMediaArtworkUrl(image) }] : [],
   });
 }
 
@@ -126,8 +141,9 @@ function updateProgress() {
   seekBar.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
 }
 
-function selectTrack(index, autoplay = true) {
+function selectTrack(index, autoplay = true, restorePosition = null) {
   if (!rows.length) return;
+  shouldResumePlayback = autoplay;
   currentIndex = (index + rows.length) % rows.length;
   const row = rows[currentIndex];
   rows.forEach((item, itemIndex) => {
@@ -137,12 +153,48 @@ function selectTrack(index, autoplay = true) {
   document.getElementById("mediaCurrentTitle").textContent = row.dataset.title;
   document.getElementById("mediaCurrentArt").src = row.dataset.image;
   updateMediaSession(row);
+
+  pendingRestorePosition = restorePosition !== null;
+  if (pendingRestorePosition) {
+    const restoringTrackId = row.dataset.trackId;
+    audio.addEventListener("loadedmetadata", () => {
+      if (rows[currentIndex]?.dataset.trackId !== restoringTrackId) return;
+      const position = Number.isFinite(audio.duration)
+        ? Math.min(restorePosition, Math.max(0, audio.duration - 0.1))
+        : restorePosition;
+      audio.currentTime = position;
+      pendingRestorePosition = false;
+      lastSavedSecond = Math.floor(position);
+      updateProgress();
+      shouldResumePlayback = autoplay;
+      saveCurrentPlayback(autoplay);
+      if (autoplay) {
+        audio.play().catch(error => {
+          setStatus("Autoplay was blocked. Press play to resume.");
+          console.error("Could not resume saved playback.", error);
+        });
+      }
+    }, { once: true });
+  }
+  suppressPauseSave = !audio.paused;
   audio.src = row.dataset.src;
   audio.load();
   setWaveform(0, true);
   updateProgress();
-  setStatus(autoplay ? "Loading track…" : "Track selected.");
-  if (autoplay) audio.play().catch(() => setStatus("Playback could not start. Press play to try again."));
+  window.biaPlaybackState.save(
+    row.dataset.trackId,
+    restorePosition === null ? 0 : restorePosition,
+    autoplay
+  );
+  setStatus(restorePosition !== null
+    ? "Restoring saved playback…"
+    : autoplay ? "Loading track…" : "Track selected.");
+  if (autoplay && restorePosition === null) {
+    audio.play().catch(error => {
+      setStatus("Playback could not start. Press play to try again.");
+      console.error("Could not start playback.", error);
+    });
+  }
 }
 
 function nextTrack() {
@@ -223,6 +275,13 @@ seekBar.addEventListener("keydown", event => {
 
 
 audio.addEventListener("timeupdate", updateProgress);
+audio.addEventListener("timeupdate", () => {
+  if (pendingRestorePosition || leavingPage) return;
+  const second = Math.floor(audio.currentTime);
+  if (second === lastSavedSecond) return;
+  lastSavedSecond = second;
+  saveCurrentPlayback(shouldResumePlayback);
+});
 audio.addEventListener("loadedmetadata", updateProgress);
 
 audio.addEventListener("canplay", () => {
@@ -243,6 +302,8 @@ function animateWaveWhilePlaying() {
 }
 
 audio.addEventListener("play", () => {
+  shouldResumePlayback = true;
+  saveCurrentPlayback(true);
   if (!waveAnimationFrame) {
     waveAnimationFrame =
       window.requestAnimationFrame(animateWaveWhilePlaying);
@@ -267,6 +328,12 @@ audio.addEventListener("pause", () => {
 
   if (mediaSession) {
     mediaSession.playbackState = "paused";
+  }
+  if (suppressPauseSave) {
+    suppressPauseSave = false;
+  } else if (!leavingPage) {
+    shouldResumePlayback = false;
+    saveCurrentPlayback(false);
   }
 
   window.setLucideIcon(playButton, "play", "▶");
@@ -295,8 +362,26 @@ if (mediaSession) {
   setMediaActionHandler("nexttrack", nextTrack);
 }
 if (rows.length) {
-  updateMediaSession(rows[0]);
-  setStatus("Choose a track or press play.");
+  const savedPlayback = window.biaPlaybackState.load();
+  const savedIndex = savedPlayback
+    ? rows.findIndex(row => row.dataset.trackId === savedPlayback.trackId)
+    : -1;
+  if (savedIndex >= 0) {
+    selectTrack(savedIndex, savedPlayback.isPlaying, savedPlayback.currentTime);
+  } else {
+    updateMediaSession(rows[0]);
+    setStatus("Choose a track or press play.");
+  }
 } else {
   setStatus("No recordings available.");
 }
+
+const persistBeforeLeaving = () => {
+  leavingPage = true;
+  if (!audio.ended && !pendingRestorePosition) {
+    saveCurrentPlayback(shouldResumePlayback);
+  }
+};
+window.addEventListener("beforeunload", persistBeforeLeaving);
+window.addEventListener("pagehide", persistBeforeLeaving);
+window.addEventListener("pageshow", () => { leavingPage = false; });

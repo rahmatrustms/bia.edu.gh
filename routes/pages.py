@@ -10,6 +10,14 @@ pages = Blueprint("pages", __name__)
 DB_PATH = Path(__file__).resolve().parents[1] / "bia.db"
 
 
+def _reciter_slug(name):
+    return "-".join(name.casefold().replace("-", " ").split())
+
+
+def _reciter_display_name(name):
+    return " ".join(name.replace("-", " ").split())
+
+
 def _all_tracks():
     with sqlite3.connect(DB_PATH) as db:
         db.row_factory = sqlite3.Row
@@ -34,19 +42,20 @@ def _reciter_data(tracks):
             (t.get("image_url") for t in items if t.get("image_url")),
             "",
         )
-        category = next(
-            (t.get("category") for t in items if t.get("category")),
-            "Audio",
-        )
+        categories = list(dict.fromkeys(
+            t.get("category") for t in items if t.get("category")
+        )) or ["Audio"]
 
         result.append({
             "name": name,
-            "display_name": name,
+            "slug": _reciter_slug(name),
+            "display_name": _reciter_display_name(name),
             "image_url": image,
             "tracks": len(items),
-            "category": category,
+            "category": categories[0],
+            "categories": categories,
             "search_text": (
-                f"{name} {category} "
+                f"{_reciter_display_name(name)} {' '.join(categories)} "
                 f"{' '.join(t.get('title', '') for t in items)}"
             ),
         })
@@ -89,13 +98,14 @@ def media_library():
     )
 
 
-@pages.get("/audio/reciter/<path:reciter_name>")
-def media_reciter_detail(reciter_name):
+@pages.get("/audio/<reciter_slug>")
+def media_reciter_detail(reciter_slug):
+    reciter_slug = _reciter_slug(reciter_slug)
     tracks = _all_tracks()
 
     matching = [
         t for t in tracks
-        if t["reciter"].casefold() == reciter_name.casefold()
+        if _reciter_slug(t["reciter"]) == reciter_slug
     ]
 
     if not matching:
@@ -108,12 +118,12 @@ def media_reciter_detail(reciter_name):
     )
     related = [
         p for p in all_reciters
-        if p["name"].casefold() != reciter_name.casefold()
+        if p["slug"] != reciter_slug
     ][:4]
 
     return render_template(
         "media_reciter_detail.html",
-        reciter=matching[0]["reciter"],
+        reciter=_reciter_display_name(matching[0]["reciter"]),
         tracks=matching,
         portrait=portrait,
         reciters=all_reciters,

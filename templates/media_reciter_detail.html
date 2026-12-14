@@ -50,7 +50,7 @@
             <button class="site-install-button" type="button" aria-label="Install Breman Islamic Academy" title="Install app" hidden>
                 <i data-lucide="download" aria-hidden="true">↓</i><span>Install App</span>
             </button>
-            <p class="home-nav-version">Version 1.0.0</p>
+            <p class="home-nav-version">Version 1.0.1</p>
         </nav>
         <button class="home-nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
     </header>
@@ -106,9 +106,9 @@
                 <aside class="media-related-panel">
                     <h2>Related Reciters</h2>
                     {% for person in related_reciters %}
-                    <a class="media-related-reciter" href="{{ url_for('pages.media_reciter_detail', reciter_name=person.name) }}">
+                    <a class="media-related-reciter" href="{{ url_for('pages.media_reciter_detail', reciter_slug=person.slug) }}">
                         <img src="{{ person.image_url }}" alt="" loading="lazy">
-                        <span><strong>{{ person.name }}</strong><small>{{ person.tracks }} tracks</small></span>
+                        <span><strong>{{ person.display_name }}</strong><small>{{ person.tracks }} tracks</small></span>
                     </a>
                     {% else %}
                     <p class="media-related-empty">More reciters will appear here.</p>
@@ -151,7 +151,7 @@
         <div><b>Contact Us</b><p>Breman Asikuma, Central Region - Ghana</p><p>info@bia.edu.gh</p></div>
         <div class="catalog-footer-copyright">
             <span>© <span id="year"></span> Breman Islamic Academy. All rights reserved.</span>
-            <span>Version 1.0.0</span>
+            <span>Version 1.0.1</span>
         </div>
     </footer>
 </body>

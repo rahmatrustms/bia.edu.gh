@@ -81,7 +81,7 @@
 .media-player-panel,.media-related-panel,.media-track-panel,.media-detail-promo {min-width:0;padding:14px;border:1px solid #e0eae4;border-radius:8px;background:#fff}
 .media-player-panel {grid-area:player}
 .media-player-main {display:flex;align-items:center;gap:11px}
-.media-current-art {width:48px;height:48px;border-radius:5px;object-fit:cover;background:#edf5ef}
+.media-current-art {width:48px;height:48px;border-radius:5px;object-fit:cover;object-position:center top;background:#edf5ef}
 .media-current-copy {min-width:0}
 .media-current-copy h2 {overflow:hidden;margin:0;color:#073e2d;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .media-current-copy p {margin:3px 0 0;color:#657b6e;font-size:9px}
@@ -168,7 +168,7 @@
 .media-volume .lucide {width:15px;height:15px}
 .media-track-play .lucide {width:11px;height:11px}
 .gallery-logo-card>img {padding:28px;background:#fff;object-fit:contain}
-.gallery-reciter-card>img {background:#edf5ef;object-position:center 30%}
+.gallery-reciter-card>img {background:#edf5ef;object-position:center top}
 @media(max-width:950px) {
     .media-reciter-layout {grid-template-columns:minmax(0,1fr)}
     .media-reciter-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
